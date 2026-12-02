@@ -92,7 +92,7 @@ small{opacity:.7;max-width:560px}
 <div id="hud"><div id="cross"></div><div id="info"></div></div>
 <div id="bar"></div>
 <div id="topc"><div class="trow"><button id="b_cam">👁 1st</button><button id="b_chat">💬</button></div><div id="cin"><input id="ci" maxlength="120" autocomplete="off" placeholder="Type a message…"><button id="cs">Send</button></div><div id="chat"></div></div>
-<div id="tp"><button id="tj">Jump</button></div>
+<div id="tp"><button id="tj" aria-label="Jump"></button></div>
 <div id="jb"><div id="jk"></div></div>
 <div id="hearts"></div><div id="hurt"></div><div id="toast"></div>
 <div id="main" class="pn"><i style="left:-6%;top:44%;width:30%;height:13%"></i><i style="left:60%;top:6%;width:38%;height:11%"></i><i style="left:10%;top:72%;width:40%;height:10%"></i><i style="left:72%;top:60%;width:32%;height:12%"></i>
@@ -111,7 +111,7 @@ small{opacity:.7;max-width:560px}
 <div id="sleepov"><div id="sleept">Sleeping…</div><button id="wakeb">Get up</button></div>
 <div id="menu" class="pn"><h1>minedust</h1><div id="mp">Multiplayer: offline</div>
 <button id="play">Resume</button><button id="m_inv">Inventory</button><button id="m_set">Settings</button><button id="m_quit">Quit to main menu</button>
-<small>WASD move · V camera · Space jump · Shift sneak · J fast · K fly (creative) · Click dig · Right-click place · 1-9 / wheel hotbar · E inventory · Esc menu<br>Touch: tap = place · long press = break</small></div>
+<small>WASD move · V camera · Space jump · Shift sneak · J fast · K fly (creative) · Click dig · Right-click place · 1-9 / wheel hotbar · E inventory · Esc menu<br>Touch: tap = place · long press = break · long-press a hotbar slot or inventory item = drop it (desktop: Q)</small></div>
 <div id="inv" class="pn"><button class="cl x">✕</button>
 <div id="invc"><div class="ct" id="invct">Crafting</div><div class="crow" id="crowbox"><div id="cgrid"></div><span class="arr">➜</span><div id="cout" class="cs"></div></div><div class="crow" id="fbox" style="display:none"><div class="fcol"><div id="fin" class="cs" data-fs="in"></div><div id="fflame" class="flame">🔥</div><div id="ffuel" class="cs" data-fs="fuel"></div></div><span class="arr">➜</span><div id="fout" class="cs"></div></div><div id="fprog" style="display:none"><i></i></div><button id="cclear" class="sm">Return items</button></div>
 <div id="invr"><div class="ct">Inventory — tap an item, then tap a slot, or drag it there</div><div id="grid"></div></div></div>
@@ -137,6 +137,7 @@ const S=Object.assign({},DEF,saved.S);
 if(!(saved.v>=4)){S.res=DEF.res;S.dyn=0;S.ao=1;S.tsm=1;S.aa=low?0:1;S.gl=2;S.prec='highp'}if(saved.v!==5)S.dist=4;
 let hot=(saved.hot||[]).length===9&&saved.hot.every(i=>BL[i])?saved.hot:['grass','dirt','stone','cobble','wood','tree','leaves','glass','brick'].map(n=>ID[n]);
 for(const[k,v]of Object.entries({cre:1,dmg:1,host:0,ao:1,tsm:1,smooth:1,name:'Player'+(100+Math.random()*900|0)}))if(S[k]===undefined)S[k]=v;
+if(S.pcre===undefined)S.pcre=S.cre;if(S.pdmg===undefined)S.pdmg=S.dmg;S.cre=+!!S.pcre;S.dmg=+!!S.pdmg;
 let lastAO=S.ao,infoT=0,lowT=0,todOff=0,svo=0,sleeping=0,respawnPt=null,slT=0;
 let shot=Array(9).fill(0);const HB=()=>S.cre?hot:shot;
 const sv=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,hot,v:5}))}catch(e){}};
@@ -253,7 +254,7 @@ function flatGeo(id){const a={P:[],U:[],C:[],I:[]};face(a,0,0,0,4,id);a.P=a.P.ma
 function cubeGeo(id){const a={P:[],U:[],C:[],I:[]};for(let f=0;f<6;f++)face(a,0,0,0,f,id);a.P=a.P.map(v=>v-.5);return geo(a,false)}
 let sel=0,eq=0,swing=0;
 function setSel(i){sel=(i+9)%9;eq=0;const id=HB()[sel];held.visible=!!id;if(id){held.geometry.dispose();held.geometry=BL[id].f?flatGeo(id):cubeGeo(id)}drawBar()}
-function drawBar(){const b=$('bar');b.innerHTML='';HB().forEach((id,i)=>{const d=document.createElement('div');d.dataset.hb=i;if(i===sel)d.className='on';d.innerHTML='<s style="background-image:'+(id?icon(id):'none')+'"></s><i>'+(i+1)+'</i>'+(S.cre||!id?'':'<b>'+(inv[id]||0)+'</b>');d.onclick=()=>{if(ui==='inv'&&pick){assignHot(i,pick);return}if(i===sel&&started&&!ui)show('inv');else setSel(i)};b.appendChild(d)})}
+function drawBar(){const b=$('bar');b.innerHTML='';HB().forEach((id,i)=>{const d=document.createElement('div');d.dataset.hb=i;lpBind(d,i);if(i===sel)d.className='on';d.innerHTML='<s style="background-image:'+(id?icon(id):'none')+'"></s><i>'+(i+1)+'</i>'+(S.cre||!id?'':'<b>'+(inv[id]||0)+'</b>');d.onclick=()=>{if(d._f){d._f=0;return}if(ui==='inv'&&pick){assignHot(i,pick);return}if(i===sel&&started&&!ui)show('inv');else setSel(i)};b.appendChild(d)})}
 // ---------- particles ----------
 const NP=40,pp=new Float32Array(NP*3).fill(-999),pc=new Float32Array(NP*3),pv=new Float32Array(NP*3),pt=new Float32Array(NP);
 const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('color',new THREE.BufferAttribute(pc,3));
@@ -286,7 +287,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 const SET=[['Graphics'],['preset','Preset','sel',['Auto','Low','Medium','High']],['res','Resolution scale %','rng',30,100,5],['dist','Render distance (chunks)','rng',2,19,1],['fps','FPS limit','sel',[[30,'30'],[60,'60'],[120,'120'],[0,'Unlimited']]],['dyn','Dynamic resolution','chk'],['fog','Fog','chk'],['ao','Soft shadows (ambient occlusion)','chk'],['tsm','Smooth textures','chk'],['parts','Block particles','chk'],
 ['Graphics driver (needs restart)'],['gl','WebGL version','sel',[[2,'WebGL 2'],[1,'WebGL 1']],1],['power','GPU preference','sel',['default','high-performance','low-power'],1],['prec','Shader precision','sel',['lowp','mediump','highp'],1],['aa','Antialiasing','chk',0,1],
 ['Controls'],['aj','Auto jump','chk'],['ms','Mouse sensitivity','rng',.05,1,.05],['touch','Touch look speed','rng',.5,4,.25],['fov','Field of view','rng',45,110,1],['bob','View bobbing %','rng',0,200,10],['smooth','Smooth camera','chk'],
-['Movement'],['w','Walking speed','rng',1,10,.5],['f','Fast speed','rng',5,40,1],['j','Jump speed','rng',2,12,.5],['g','Gravity','rng',2,25,.1]];
+['Movement'],['w','Walking speed','rng',1,10,.5],['f','Fast speed','rng',5,40,1],['j','Jump speed (max 2 blocks)','rng',2,12,.5],['g','Gravity','rng',2,25,.1]];
 const PRE={Low:{res:75,dist:3,parts:0,dyn:0,fog:1,ao:0,tsm:1},Medium:{res:90,dist:5,parts:1,dyn:0,fog:1,ao:1,tsm:1},High:{res:100,dist:8,parts:1,dyn:0,fog:1,ao:1,tsm:1}};
 let restart=false;
 function buildSet(c){c=c||$('sc');$('sc').innerHTML='';$('sc2').innerHTML='';let h=`<small>${glv} · ${gpu}<br>Browsers can't switch GPU drivers; these options pick the WebGL version, GPU and precision the browser gives this page.</small>`;
@@ -306,6 +307,7 @@ let dyn=1;addEventListener('resize',fit);
 const keys={};
 addEventListener('keydown',e=>{if(ui==='chat'){if(e.code==='Escape')closeChat();return}if(sleeping&&!ui){wake();return}if(e.repeat&&e.code!=='Space')return;keys[e.code]=1;
  if(!ui&&started&&(e.code==='KeyT'||e.code==='Enter')){e.preventDefault();openChat();return}
+ if(!ui&&started&&e.code==='KeyQ'){dropHot(sel,e.shiftKey);return}
  if(e.code==='KeyE'||e.code==='KeyI'){if(ui==='inv')resume();else if(!ui)show('inv');return}
  if(e.code==='Escape'&&ui&&ui!=='menu'&&started){show('menu');return}
  if(ui)return;if(e.code==='KeyV'||e.code==='F5'){cycleView();e.preventDefault()}if(e.code==='KeyJ')pl.fast=!pl.fast;if(e.code==='KeyK'&&S.cre)pl.fly=!pl.fly;if(/^Digit[1-9]$/.test(e.code))setSel(+e.code[5]-1)});
@@ -382,17 +384,17 @@ function attach(code,host){const base=fbdb.ref('rooms/'+code);mp={code,host,base
  on(base.child('chat').limitToLast(20),'child_added',s=>{const v=s.val();if(!v||Date.now()-(v.t||0)>20000)return;chatLine(v.n||'Player',v.m||'')});
  on(base.child('meta'),'value',s=>{if(!mp)return;if(s.exists())mp.ready=1;else if(mp.ready&&!mp.host)leaveMP('The host ended the session')});
  mp.me.onDisconnect().remove();base.child('hits/'+MYID).remove();on(base.child('hits/'+MYID),'child_added',s=>{s.ref.remove();const n=performance.now();if(n<lastHit+600||n<invUntil)return;lastHit=n;hurt(Math.min(4,Math.max(1,Math.round((s.val()||{}).d||1))),'pvp')});mp.me.set({p:[pl.p.x,pl.p.y,pl.p.z],r:pl.yaw,n:S.name,s:0,q:0,g:1,h:0,w:swingN});mpRender()}
-function leaveMP(msg){if(!mp){if(msg)mpMsg(msg);return}const m=mp;mp=null;m.off.forEach(f=>f());clearMobs();try{m.me.onDisconnect().cancel();m.me.remove();if(m.host)m.base.remove()}catch(e){}
+function leaveMP(msg){if(!mp){if(msg)mpMsg(msg);return}const m=mp;mp=null;m.off.forEach(f=>f());clearMobs();if(cur){S.cre=+!!S.pcre;setSel(sel)}try{m.me.onDisconnect().cancel();m.me.remove();if(m.host)m.base.remove()}catch(e){}
  for(const k in others){sc.remove(others[k].g);delete others[k]}mpMsg(msg||'')}
 const newCode=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=a[Math.random()*a.length|0];return c};
 async function mpHost(){if(mp)return;mpMsg('Connecting…');
  try{await fbReady();let code,i=0;do{code=newCode();if(!(await fbdb.ref('rooms/'+code+'/meta').once('value')).exists())break}while(++i<6);
-  const base=fbdb.ref('rooms/'+code);{const t0=curTod();worldT=nowS();todOff=t0}await base.child('time').set({off:todOff});await base.child('meta').set({seed:SEED,t:worldT,gen:GEN,host:MYID,at:firebase.database.ServerValue.TIMESTAMP});
+  const base=fbdb.ref('rooms/'+code);if(S.cre){S.cre=0;pl.fly=false;setSel(sel);toast('Hosting: creative mode is single-player only')}{const t0=curTod();worldT=nowS();todOff=t0}await base.child('time').set({off:todOff});await base.child('meta').set({seed:SEED,t:worldT,gen:GEN,cre:S.cre?1:0,dmg:S.dmg?1:0,host:MYID,at:firebase.database.ServerValue.TIMESTAMP});
   const ed={};for(const k in edits){const e=edits[k];ed[e[0]+'_'+e[1]+'_'+e[2]]=e[3]}if(Object.keys(ed).length)await base.child('edits').update(ed);
   attach(code,true);copyCode(code)}catch(e){mpMsg('Could not host. Check the Database URL (region) and that the database rules allow "rooms".')}}
 async function mpJoin(c){c=(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6)return mpMsg('Enter the 6-character code');if(mp&&mp.code===c)return mpMsg('Already in this game');
  mpMsg('Joining…');try{await fbReady();const s=await fbdb.ref('rooms/'+c+'/meta').once('value');if(!s.exists())return mpMsg('Code not found — ask the host for a fresh code');
-  if(mp)leaveMP();const m=s.val();mpMsg('Generating world…');await new Promise(r=>setTimeout(r,40));genWorld(m.seed,m.t,m.gen||{mg:'v7',fl:DFL});cur=null;todOff=0;respawnPt=null;attach(c,false);mpMsg('Joined '+c);resume()}catch(e){mpMsg('Could not join. Check the Database URL (region) and rules.')}}
+  if(mp)leaveMP();const m=s.val();mpMsg('Generating world…');await new Promise(r=>setTimeout(r,40));genWorld(m.seed,m.t,m.gen||{mg:'v7',fl:DFL});cur=null;todOff=0;respawnPt=null;S.cre=0;S.dmg=m.dmg===0?0:1;inv={};shot=Array(9).fill(0);if(!S.cre)pl.fly=false;hp=8;drawHearts();attach(c,false);mpMsg('Joined '+c);toast('Joined — survival mode (creative is single-player only)');setSel(sel);resume()}catch(e){mpMsg('Could not join. Check the Database URL (region) and rules.')}}
 // ---------- health: 9 hearts, fall damage (8+ blocks), player attacks ----------
 const HEART="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMBAMAAACkW0HUAAAAKlBMVEUAYQBgAABnAABoAABwAACPAACfAACvAAC3AAC/AADfAAD3AAD+AAD/AAB1BtoLAAAAAXRSTlMAQObYZgAAAE5JREFUCNdjYE0LACKGqLtLgYgh9+41IAJSd84Cqai7QLCUgRNETWBgWXv37i0HBoaau3ePMzAwaNy92wSkmKu3GwApBvFCEMnApMDAAACP5SGK6NtKaQAAAABJRU5ErkJggg==",GONE="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4AWNgYAAAAAMAAYz4OToAAAAASUVORK5CYII=";
 let hp=8,lastDmg=0,regenAt=0,lastHit=0,invUntil=0,fallReset=1;pl.peak=0;
@@ -417,8 +419,8 @@ function flushSave(){clearTimeout(svT);if(!cur||(mp&&!mp.host))return;try{localS
 function saveSoon(){clearTimeout(svT);svT=setTimeout(flushSave,1200)}
 addEventListener('pagehide',flushSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
 function renderW(){const l=$('wlist');l.innerHTML='';worlds.forEach((w,i)=>{const d=document.createElement('div');d.textContent=w.name;if(i===wsel)d.className='on';d.onclick=()=>{wsel=i;renderW()};l.appendChild(d)});
- $('o_cre').checked=!!S.cre;$('o_dmg').checked=!!S.dmg;$('o_host').checked=!!S.host}
-[['o_cre','cre'],['o_dmg','dmg'],['o_host','host']].forEach(([id,k])=>$(id).onchange=e=>{S[k]=+e.target.checked;sv()});
+ $('o_cre').checked=!!S.pcre;$('o_dmg').checked=!!S.pdmg;$('o_host').checked=!!S.host}
+[['o_cre','pcre'],['o_dmg','pdmg'],['o_host','host']].forEach(([id,k])=>$(id).onchange=e=>{S[k]=+e.target.checked;sv()});
 const TABS=['t_start','t_join','t_set','t_prof'];
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));TABS.forEach(id=>$(id).style.display=id===b.dataset.t?'block':'none');
  if(b.dataset.t==='t_set')buildSet($('sc2'));if(b.dataset.t==='t_prof'){$('p_name').value=S.name;$('p_st').textContent=''};requestAnimationFrame(fitPanels)});
@@ -430,7 +432,7 @@ $('n_cancel').onclick=()=>show('main');
 $('n_create').onclick=()=>{let name=($('n_name').value.trim()||'world'+(worlds.length+1)),n=name,i=2;while(worlds.some(w=>w.name===n))n=name+'_'+i++;
  const s=$('n_seed').value.trim();let seed=s===''?Math.random()*2147483647|0:/^-?\d+$/.test(s)?Math.abs(parseInt(s,10))%2147483647:([...s].reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,7)>>>0)%2147483647;
  const fl={};for(const k in DFL)fl[k]=+$('f_'+k).checked;worlds.push({name:n,seed,mg:$('n_mg').value,fl});wsel=worlds.length-1;saveW();show('main')};
-function startWorld(w){leaveMP();cur=w;genWorld(w.seed,Date.now(),w);inv={};shot=Array(9).fill(0);todOff=0;respawnPt=null;sleeping=0;$('sleepov').style.display='none';let sd=null;try{sd=JSON.parse(localStorage.getItem('minedust-ed-'+w.name)||'null')}catch(e){}
+function startWorld(w){leaveMP();S.cre=+!!S.pcre;S.dmg=+!!S.pdmg;cur=w;genWorld(w.seed,Date.now(),w);inv={};shot=Array(9).fill(0);todOff=0;respawnPt=null;sleeping=0;$('sleepov').style.display='none';let sd=null;try{sd=JSON.parse(localStorage.getItem('minedust-ed-'+w.name)||'null')}catch(e){}
  if(sd){for(const e of sd.e||[]){edits[e[0]+','+e[1]+','+e[2]]=e;put(e[0],e[1],e[2],e[3])}inv=sd.inv||{};if(Array.isArray(sd.shot)&&sd.shot.length===9)shot=sd.shot;todOff=0;respawnPt=sd.sp||null}
  if(!S.cre)pl.fly=false;hp=8;drawHearts();setSel(sel);resume();if(S.host)mpHost()}
 $('w_play').onclick=()=>{if(!worlds[wsel])return;$('w_play').textContent='Generating world…';setTimeout(()=>{startWorld(worlds[wsel]);$('w_play').textContent='Play Game'},40)};
@@ -563,11 +565,11 @@ function takeOut(){const r=matchRecipe();if(!r)return;
  toast('Crafted '+nm(r.o[0]));buildInv();saveSoon()}
 function tapOn(o){if(o.k==='inv'){pick=pick===o.id?0:o.id;buildInv()}else if(o.k==='slot'){if(pick)putGrid(o.i,pick);else{retSlot(o.i);buildInv();saveSoon()}}else if(o.k==='fs'){if(pick)putF(o.n,pick);else{retF(o.n);buildInv();saveSoon()}}else if(o.k==='fout')takeFOut();else takeOut()}
 function ghostIcon(o){const id=o.k==='inv'?o.id:o.k==='slot'?(cg[o.i]&&cg[o.i].id):o.k==='fs'?(FS[o.n]&&FS[o.n].id):o.k==='fout'?(FS.out&&FS.out.id):((matchRecipe()||{o:[0]}).o[0]);return id?icon(id):'none'}
-function dragify(el,src){let sx=0,sy=0,drag=0,down=0,tm=0;
+function dragify(el,src){let sx=0,sy=0,drag=0,down=0,tm=0,t0=0;
  const moveG=(x,y)=>{if(ghost){ghost.style.left=x+'px';ghost.style.top=y+'px'}};
- const begin=(x,y)=>{sx=x;sy=y;drag=0;down=1};
+ const begin=(x,y)=>{sx=x;sy=y;drag=0;down=1;t0=performance.now()};
  const startDrag=(x,y)=>{const o=src();if((o.k==='slot'&&!cg[o.i])||(o.k==='out'&&!matchRecipe())||(o.k==='fs'&&!FS[o.n])||(o.k==='fout'&&!FS.out))return;drag=1;ghost=document.createElement('div');ghost.className='ghost';ghost.style.backgroundImage=ghostIcon(o);document.body.appendChild(ghost);moveG(x,y)};
- const finish=(x,y)=>{down=0;clearTimeout(tm);if(ghost){ghost.remove();ghost=null}const o=src();if(!drag){tapOn(o);return}drag=0;
+ const finish=(x,y)=>{down=0;clearTimeout(tm);if(ghost){ghost.remove();ghost=null}const o=src();if(o.k==='inv'&&Math.hypot(x-sx,y-sy)<=14&&performance.now()-t0>650){drag=0;dropFromInv(o.id);return}if(!drag){tapOn(o);return}drag=0;
   const t=document.elementFromPoint(x,y),cs=t&&t.closest('[data-cs]'),hb=t&&t.closest('#bar div');
   if(o.k==='inv'){const fe=t&&t.closest('[data-fs]');if(cs)putGrid(+cs.dataset.cs,o.id);else if(fe)putF(fe.dataset.fs,o.id);else if(hb)assignHot(+hb.dataset.hb,o.id)}
   else if(o.k==='slot'){const j=cs?+cs.dataset.cs:-1;if(j>=0&&j!==o.i){const a=cg[o.i];cg[o.i]=cg[j];cg[j]=a;buildInv()}else if(j<0){retSlot(o.i);buildInv();saveSoon()}}
@@ -656,12 +658,35 @@ function damageMob(id,d,ax,az){const m=mobs.get(id);if(!m||!isAuth())return;m.hp
  const dx=m.p.x-ax,dz=m.p.z-az,L=Math.hypot(dx,dz)||1;m.kbx=dx/L*5;m.kbz=dz/L*5;m.v.y=3.5;m.st='chase';m.seen=performance.now();m.tx=ax;m.tz=az;
  if(m.hp<=0)killMob(m);else setTag(m.o,'Grumpy ♥'+m.hp)}
 function killMob(m){sc.remove(m.o.g);mobs.delete(m.id);burst(m.p.x,m.p.y+1,m.p.z,ID.brick);addDrop(ID.woodsword,m.p.x,m.p.y,m.p.z);chatLine('','* Grumpy was defeated and dropped a wooden sword!',1)}
-function dropVis(id,item,x,y,z){const m=new THREE.Mesh(flatGeo(item),mat);m.scale.setScalar(.55);m.position.set(x,y+.6,z);sc.add(m);return{id,m,x,y,z,item,ph:Math.random()*6}}
-function addDrop(item,x,y,z){const id='d'+(++dropSeq)+Math.random().toString(36).slice(2,5);drops.set(id,dropVis(id,item,x,y,z));if(mp)mp.base.child('drops/'+id).set({i:item,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2)}).catch(()=>{})}
-function onDrops(v){for(const id in v){if(!drops.has(id)){const d=v[id];drops.set(id,dropVis(id,d.i,d.x,d.y,d.z))}}for(const[id,d]of[...drops])if(!(id in v)){sc.remove(d.m);drops.delete(id)}}
-function dropTick(dt,now){for(const d of[...drops.values()]){d.m.rotation.y+=dt*2;d.m.position.y=d.y+.6+Math.sin(now/300+d.ph)*.1;
- if(started&&!ui&&Math.hypot(d.x-pl.p.x,d.z-pl.p.z)<1.4&&Math.abs(d.y-pl.p.y)<2){sc.remove(d.m);drops.delete(d.id);if(mp)mp.base.child('drops/'+d.id).remove().catch(()=>{});
-  if(S.cre){HB()[sel]=d.item;setSel(sel);sv()}else giveN(d.item,1);toast('Picked up '+nm(d.item))}}}
+function dropVis(id,item,x,y,z,n,sx,sy,sz,T,t){const fl=BL[item].f,m=new THREE.Mesh(fl?flatGeo(item):cubeGeo(item),mat);m.scale.setScalar(fl?.55:.3);
+ const d={id,m,x,y,z,item,n:n||1,ph:Math.random()*6,sx:sx===undefined?x:sx,sy:sy===undefined?y:sy,sz:sz===undefined?z:sz,T:T||0,t:t||0,age:T&&t?Math.max(0,(nowS()-t)/1000):99};
+ m.position.set(d.sx,d.sy+.6,d.sz);sc.add(m);return d}
+function addDrop(item,x,y,z,o){o=o||{};const id='d'+(++dropSeq)+Math.random().toString(36).slice(2,5),t=o.T?nowS():0,r=v=>+v.toFixed(2);
+ const d=dropVis(id,item,x,y,z,o.n,o.sx,o.sy,o.sz,o.T,t);d.age=0;drops.set(id,d);
+ if(mp)mp.base.child('drops/'+id).set({i:item,n:d.n,x:r(x),y:r(y),z:r(z),sx:r(d.sx),sy:r(d.sy),sz:r(d.sz),T:o.T||0,t}).catch(()=>{})}
+function onDrops(v){for(const id in v){if(!drops.has(id)){const d=v[id];drops.set(id,dropVis(id,d.i,d.x,d.y,d.z,d.n,d.sx,d.sy,d.sz,d.T,d.t))}}for(const[id,d]of[...drops])if(!(id in v)){sc.remove(d.m);drops.delete(id)}}
+function dropTick(dt,now){for(const d of[...drops.values()]){d.m.rotation.y+=dt*2;d.age+=dt;
+ if(d.T>0&&d.age<d.T){const u=d.age/d.T;d.m.position.set(d.sx+(d.x-d.sx)*u,d.sy+(d.y-d.sy)*u+Math.sin(Math.PI*u)*.5+.6,d.sz+(d.z-d.sz)*u)}
+ else d.m.position.set(d.x,d.y+.6+Math.sin(now/300+d.ph)*.1,d.z);
+ if(started&&!ui&&d.age>=d.T&&d.age>(d.t?1.5:0)&&Math.hypot(d.x-pl.p.x,d.z-pl.p.z)<1.4&&Math.abs(d.y-pl.p.y)<2){sc.remove(d.m);drops.delete(d.id);if(mp)mp.base.child('drops/'+d.id).remove().catch(()=>{});
+  if(S.cre){HB()[sel]=d.item;setSel(sel);sv()}else giveN(d.item,d.n);toast('Picked up '+(d.n>1?d.n+'x ':'')+nm(d.item))}}}
+// throwing items: the item flies a short way, falls and lands (landing is worked out once, so every player sees the same)
+const solidP=(x,y,z)=>{const v=get(Math.floor(x),Math.floor(y),Math.floor(z));return v>0&&!isLad(v)};
+function throwDrop(id,n){let x=eye.x+fwd.x*.5,y=eye.y-.2,z=eye.z+fwd.z*.5,vx=fwd.x*3.2,vy=fwd.y*3.2+1.5,vz=fwd.z*3.2;const sx=x,sy=y,sz=z;let T=0;const dt=1/60;
+ for(let i=0;i<300;i++){vy-=14*dt;const nx=x+vx*dt,ny=y+vy*dt,nz=z+vz*dt;
+  if(!solidP(nx,y,z))x=nx;else vx=0;if(!solidP(x,y,nz))z=nz;else vz=0;
+  if(vy<=0&&solidP(x,ny-.05,z)){y=Math.floor(ny-.05)+1;T=(i+1)*dt;break}
+  if(!solidP(x,ny,z))y=ny;else vy=0;if(y<0)break}
+ if(!T){T=1.2;y=Math.max(1,y)}
+ addDrop(id,x,y,z,{n,sx,sy,sz,T})}
+function dropHot(i,all){if(ui||!started||sleeping)return;const id=HB()[i];if(!id)return;let n=1;
+ if(!S.cre){const c=inv[id]||0;if(c<=0)return;n=all?c:1;inv[id]=c-n;if(inv[id]<=0){delete inv[id];shot.forEach((v,j)=>{if(v===id)shot[j]=0})}}
+ throwDrop(id,n);doSwing();held.visible=!!HB()[sel];drawBar();saveSoon()}
+function dropFromInv(id){if(!S.cre){if(!(inv[id]>0))return;if(--inv[id]<=0){delete inv[id];shot.forEach((v,j)=>{if(v===id)shot[j]=0});if(pick===id)pick=0}}
+ throwDrop(id,1);toast('Dropped '+nm(id));held.visible=!!HB()[sel];buildInv();drawBar();saveSoon()}
+function lpBind(d,i){let tm=0;const go=()=>{clearTimeout(tm);tm=setTimeout(()=>{d._f=1;dropHot(i,false)},600)},stop=()=>clearTimeout(tm);
+ d.addEventListener('touchstart',go,{passive:true});d.addEventListener('touchend',stop);d.addEventListener('touchcancel',stop);d.addEventListener('touchmove',stop,{passive:true});
+ d.addEventListener('mousedown',go);d.addEventListener('mouseup',stop);d.addEventListener('mouseleave',stop)}
 // ---------- ladders (stick recipe in an H shape, attach to walls, climb with forward/jump) ----------
 const LAD0=ID.ladder0,isLad=id=>id>=LAD0&&id<LAD0+4;
 function ladMesh(a,x,y,z,id){const w=DIRS[(id-LAD0)&3],wx=w[0],wz=w[1],rx=-wz,rz=wx,cx=x+.5+wx*.47,cz=z+.5+wz*.47;
@@ -687,7 +712,7 @@ function tick(now){requestAnimationFrame(tick);const el=now-last;if(S.fps&&el<10
  let spd=0;
  if(started&&!ui&&!sleeping){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-mv[1],r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+mv[0],sp=(pl.fast?S.f:S.w)*((keys.ShiftLeft||keys.ShiftRight)&&!pl.fly?.5:1),sn=Math.sin(pl.yaw),cs=Math.cos(pl.yaw);
   let vx=-sn*f+cs*r,vz=-cs*f-sn*r;const l=Math.hypot(vx,vz);if(l>1){vx/=l;vz/=l}pl.v.x=vx*sp;pl.v.z=vz*sp;spd=Math.hypot(vx,vz)*sp;
-  const lad=!pl.fly&&onLad();if(pl.fly)pl.v.y=((keys.Space?1:0)-(keys.ShiftLeft?1:0))*sp;else if(lad){pl.v.y=(keys.Space||f>.1)?3:(keys.ShiftLeft?0:-2)}else{pl.v.y-=S.g*dt;if(pl.gnd&&keys.Space)pl.v.y=S.j}
+  const lad=!pl.fly&&onLad();if(pl.fly)pl.v.y=((keys.Space?1:0)-(keys.ShiftLeft?1:0))*sp;else if(lad){pl.v.y=(keys.Space||f>.1)?3:(keys.ShiftLeft?0:-2)}else{pl.v.y-=S.g*dt;if(pl.gnd&&keys.Space)pl.v.y=Math.min(S.j,Math.sqrt(4*S.g))}
   if(fallReset){fallReset=0;pl.peak=pl.p.y}
   move(dt);
   if(pl.fly||lad)pl.peak=pl.p.y;else if(pl.gnd){const f=pl.peak-pl.p.y;pl.peak=pl.p.y;if(f>=5)hurt(Math.floor(f)-4,'fall')}else if(pl.p.y>pl.peak)pl.peak=pl.p.y;
